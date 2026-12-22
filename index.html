@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js"></script>
+<style>
+body{margin:0;overflow:hidden;font-family:Arial}
+#nishana{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:red;font-size:40px;z-index:3}
+#damage{position:fixed;left:50%;top:28%;transform:translate(-50%,-50%);color:yellow;font-size:44px;font-weight:bold;z-index:3;text-shadow:2px 2px black}
+#hud{position:fixed;left:15px;top:15px;color:white;font-size:20px;z-index:3;text-shadow:2px 2px black;line-height:1.5}
+#goli{position:fixed;right:25px;bottom:90px;width:95px;height:95px;border-radius:50%;background:red;color:white;font-size:20px;border:3px solid white;z-index:3}
+#reload{position:fixed;right:35px;bottom:200px;width:70px;height:70px;border-radius:50%;background:orange;color:white;font-size:16px;border:3px solid white;z-index:3}
+#stick{position:fixed;left:30px;bottom:40px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.25);border:2px solid white;z-index:3}
+#stick2{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:white}
+#start{position:fixed;inset:0;background:rgba(0,0,0,.85);color:white;z-index:5;text-align:center;padding-top:120px}
+#start button{font-size:28px;padding:15px 50px;background:red;color:white;border:none;border-radius:10px}
+</style>
+</head>
+<body>
+<div id="start"><h1>BATTLE GAME</h1><p>5 dushman ko maro, zone se bacho</p><p>Sir par goli = 495 damage</p><button onclick="shuru()">START</button></div>
+<div id="nishana">+</div><div id="damage"></div><div id="hud"></div>
+<button id="goli">GOLI</button><button id="reload">RELOAD</button>
+<div id="stick"><div id="stick2"></div></div>
+<script>
+let scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);scene.fog=new THREE.Fog(0x87ceeb,20,70);
+let camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,200);camera.position.set(0,1.7,8);
+let renderer=new THREE.WebGLRenderer();renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
+scene.add(new THREE.AmbientLight(0xffffff,.6));
+let suraj=new THREE.DirectionalLight(0xffffff,.9);suraj.position.set(10,20,10);scene.add(suraj);
+let zameen=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshLambertMaterial({color:0x228b22}));
+zameen.rotation.x=-Math.PI/2;scene.add(zameen);
+for(let i=0;i<25;i++){let p=new THREE.Mesh(new THREE.ConeGeometry(1,3,8),new THREE.MeshLambertMaterial({color:0x006400}));p.position.set(Math.random()*80-40,2,Math.random()*80-40);scene.add(p)}
+for(let i=0;i<8;i++){let g=new THREE.Mesh(new THREE.BoxGeometry(4,3,4),new THREE.MeshLambertMaterial({color:0xcc9966}));g.position.set(Math.random()*70-35,1.5,Math.random()*70-35);scene.add(g)}
+let zoneRadius=45;
+let zone=new THREE.Mesh(new THREE.CylinderGeometry(1,1,10,40,1,true),new THREE.MeshBasicMaterial({color:0x0000ff,transparent:true,opacity:.25,side:THREE.DoubleSide}));
+zone.position.y=5;scene.add(zone);
+let dushman=[],saareHisse=[];
+function dushmanBanao(x,z){
+let group=new THREE.Group();group.position.set(x,0,z);scene.add(group);
+let d={group:group,jaan:1000,zinda:true};
+let parts=[["Sir",495,0xffcc99,.45,.45,1.95],["Chhati",100,0x0000ff,.8,.5,1.45],["Pet",50,0x3333ff,.7,.35,1.02],["Kamar",40,0x000000,.7,.25,.72],["Jangh",10,0x444444,.65,.25,.47],["Ghutna",5,0x666666,.6,.15,.27],["Pindli",7,0x888888,.55,.15,.12],["Pair",12,0x111111,.6,.08,.04]];
+for(let p of parts){let b=new THREE.Mesh(new THREE.BoxGeometry(p[3],p[4],.4),new THREE.MeshLambertMaterial({color:p[2]}));b.position.y=p[5];b.userData={naam:p[0],damage:p[1],dushman:d,rang:p[2]};group.add(b);saareHisse.push(b)}
+dushman.push(d)}
+dushmanBanao(0,-10);dushmanBanao(8,-18);dushmanBanao(-10,-15);dushmanBanao(15,5);dushmanBanao(-15,2);
+let meriJaan=100,goliyan=30,mare=0,chalRaha=false,ghumavX=0,ghumavY=0,chalX=0,chalY=0;
+function shuru(){document.getElementById("start").style.display="none";chalRaha=true}
+function hud(){document.getElementById("hud").innerHTML="Jaan: "+Math.max(0,Math.floor(meriJaan))+"<br>Goli: "+goliyan+" / 30<br>Mare: "+mare+" / 5<br>Zone: "+Math.floor(zoneRadius)}
+let puranaX=0,puranaY=0,dekhId=null;
+renderer.domElement.ontouchstart=e=>{let t=e.changedTouches[0];dekhId=t.identifier;puranaX=t.clientX;puranaY=t.clientY};
+renderer.domElement.ontouchmove=e=>{for(let t of e.changedTouches){if(t.identifier==dekhId){ghumavX-=(t.clientX-puranaX)*.005;ghumavY-=(t.clientY-puranaY)*.005;ghumavY=Math.max(-.7,Math.min(.7,ghumavY));puranaX=t.clientX;puranaY=t.clientY}}};
+let stick=document.getElementById("stick"),stick2=document.getElementById("stick2");
+stick.ontouchmove=e=>{e.preventDefault();let t=e.touches[0],r=stick.getBoundingClientRect();let dx=Math.max(-40,Math.min(40,t.clientX-(r.left+60)));let dy=Math.max(-40,Math.min(40,t.clientY-(r.top+60)));stick2.style.left=(35+dx)+"px";stick2.style.top=(35+dy)+"px";chalX=dx/40;chalY=dy/40};
+stick.ontouchend=()=>{chalX=0;chalY=0;stick2.style.left="35px";stick2.style.top="35px"};
+document.getElementById("goli").ontouchstart=e=>{e.preventDefault();if(!chalRaha)return;
+if(goliyan<=0){document.getElementById("damage").innerText="GOLI KHATM, RELOAD KARO";return}
+goliyan--;let ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);
+let laga=ray.intersectObjects(saareHisse);
+if(laga.length>0&&laga[0].distance<60){let u=laga[0].object.userData;
+if(u.dushman.zinda){u.dushman.jaan-=u.damage;document.getElementById("damage").innerText=u.naam+" -"+u.damage;
+let obj=laga[0].object;obj.material.color.set(0xff0000);setTimeout(()=>obj.material.color.set(u.rang),200);
+if(u.dushman.jaan<=0){u.dushman.zinda=false;u.dushman.group.rotation.x=-Math.PI/2;u.dushman.group.position.y=.3;mare++;
+document.getElementById("damage").innerText="MAR GAYA! "+mare+"/5";if(mare==5)khatm("JEET GAYE! BOOYAH!")}}}
+else document.getElementById("damage").innerText="MISS";hud()};
+document.getElementById("reload").ontouchstart=e=>{e.preventDefault();document.getElementById("damage").innerText="RELOAD...";setTimeout(()=>{goliyan=30;hud()},1500)};
+function khatm(m){chalRaha=false;document.getElementById("damage").innerText=m;setTimeout(()=>location.reload(),3000)}
+let pichla=Date.now();
+function chalao(){requestAnimationFrame(chalao);let ab=Date.now(),samay=(ab-pichla)/1000;pichla=ab;
+camera.rotation.order="YXZ";camera.rotation.y=ghumavX;camera.rotation.x=ghumavY;
+if(chalRaha){let aage=-chalY*6*samay,side=chalX*6*samay;
+camera.position.x+=Math.sin(ghumavX)*-aage+Math.cos(ghumavX)*side;
+camera.position.z+=Math.cos(ghumavX)*-aage-Math.sin(ghumavX)*side;
+camera.position.x=Math.max(-48,Math.min(48,camera.position.x));
+camera.position.z=Math.max(-48,Math.min(48,camera.position.z));
+if(zoneRadius>8)zoneRadius-=samay*.5;zone.scale.set(zoneRadius,1,zoneRadius);
+if(Math.sqrt(camera.position.x**2+camera.position.z**2)>zoneRadius){meriJaan-=5*samay;document.getElementById("damage").innerText="ZONE SE BAHAR HO!"}
+for(let d of dushman){if(!d.zinda)continue;let dx=camera.position.x-d.group.position.x,dz=camera.position.z-d.group.position.z,dist=Math.sqrt(dx*dx+dz*dz);
+d.group.rotation.y=Math.atan2(dx,dz);
+if(dist>2){d.group.position.x+=dx/dist*1.6*samay;d.group.position.z+=dz/dist*1.6*samay}else meriJaan-=10*samay}
+if(meriJaan<=0)khatm("GAME OVER");hud()}
+renderer.render(scene,camera)}
+hud();chalao();
+</script>
+</body>
+</html>
